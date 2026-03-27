@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive UK mortgage calculator with deposit & LTV insights, stress testing and repayment breakdowns."
+    />
+    <title>UK Mortgage Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="script.js"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <p class="eyebrow">UK Mortgage Toolkit</p>
+      <h1>Plan your repayments with confidence</h1>
+      <p class="lede">
+        Enter your property price, deposit and interest rate to estimate repayments,
+        loan-to-value and long-term costs. Designed for UK repayment or interest-only
+        mortgages with a built-in stress test.
+      </p>
+    </header>
+
+    <main>
+      <section class="panel calculator" aria-labelledby="calculator-heading">
+        <div class="panel-header">
+          <h2 id="calculator-heading">Mortgage inputs</h2>
+          <p>All figures are in GBP (£). Nothing is stored.</p>
+        </div>
+
+        <form id="mortgage-form" novalidate>
+          <div class="field">
+            <label for="propertyPrice">Property price</label>
+            <div class="input-prefix">
+              <span aria-hidden="true">£</span>
+              <input
+                type="number"
+                id="propertyPrice"
+                name="propertyPrice"
+                min="50000"
+                step="1000"
+                value="350000"
+                inputmode="decimal"
+                required
+              />
+            </div>
+            <small>Include the full purchase price before fees or incentives.</small>
+          </div>
+
+          <div class="field range-field">
+            <div class="range-header">
+              <div>
+                <label for="depositPercent">Deposit</label>
+                <p id="depositHelper" class="subtle">Move the slider or type a value.</p>
+              </div>
+              <output id="depositPreview">£52,500 · 15%</output>
+            </div>
+            <div class="range-inputs">
+              <input
+                type="range"
+                id="depositPercent"
+                name="depositPercent"
+                min="0"
+                max="60"
+                step="1"
+                value="15"
+                aria-describedby="depositHelper"
+              />
+              <input
+                type="number"
+                id="depositPercentNumber"
+                min="0"
+                max="60"
+                step="0.5"
+                value="15"
+                aria-label="Deposit percentage"
+              />
+              <span>%</span>
+            </div>
+            <div class="range-scale">
+              <span>0%</span>
+              <span>25%</span>
+              <span>40%</span>
+              <span>60%</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field">
+              <label for="termYears">Mortgage term (years)</label>
+              <input
+                type="number"
+                id="termYears"
+                name="termYears"
+                min="5"
+                max="40"
+                step="1"
+                value="25"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="interestRate">Interest rate (APR %)</label>
+              <input
+                type="number"
+                id="interestRate"
+                name="interestRate"
+                min="0.1"
+                max="15"
+                step="0.01"
+                value="4.75"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="stressBuffer">Stress buffer (+%)</label>
+              <input
+                type="number"
+                id="stressBuffer"
+                name="stressBuffer"
+                min="0"
+                max="5"
+                step="0.25"
+                value="3"
+              />
+              <small>
+                UK lenders often test affordability at +3%. Adjust to match your lender's approach.
+              </small>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">Repayment type</span>
+            <div class="chip-group" role="radiogroup" aria-label="Repayment type">
+              <label>
+                <input type="radio" name="repaymentType" value="repayment" checked />
+                Capital &amp; interest
+              </label>
+              <label>
+                <input type="radio" name="repaymentType" value="interest-only" />
+                Interest-only
+              </label>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary">Calculate repayments</button>
+            <button type="reset" class="ghost">Reset</button>
+          </div>
+          <p class="form-note" id="formFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel results" aria-live="polite">
+        <div class="panel-header">
+          <h2>Results</h2>
+          <p>Figures assume a constant rate for the full term unless noted.</p>
+        </div>
+        <div class="results-grid" id="resultsGrid">
+          <article class="result-card" id="loanSummary">
+            <h3>Loan overview</h3>
+            <p class="primary" id="loanAmount">—</p>
+            <ul id="loanMeta">
+              <li>Deposit: —</li>
+              <li>LTV: —</li>
+              <li>Property price: —</li>
+            </ul>
+          </article>
+
+          <article class="result-card highlight" id="paymentCard">
+            <h3>Monthly payment</h3>
+            <p class="primary" id="monthlyRepayment">Enter your numbers</p>
+            <p id="paymentDetail">We'll show detailed repayments once you've completed the form.</p>
+          </article>
+
+          <article class="result-card" id="stressCard">
+            <h3>Stress test</h3>
+            <p class="primary" id="stressPayment">—</p>
+            <p id="stressDetail">Uses the buffer above to model a rate rise.</p>
+          </article>
+
+          <article class="result-card" id="termCard">
+            <h3>Term snapshot</h3>
+            <ul id="termMeta">
+              <li>Total interest: —</li>
+              <li>Total repaid: —</li>
+              <li>Balance after 5 years: —</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel guide">
+        <div class="panel-header">
+          <h2>How to use this tool</h2>
+        </div>
+        <div class="guide-content">
+          <div>
+            <h3>1. Gather your numbers</h3>
+            <ul>
+              <li>Purchase price (include any new-build premiums).</li>
+              <li>Deposit percentage or cash amount you can put down.</li>
+              <li>The current product rate (APR) and the mortgage term.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>2. Understand the outputs</h3>
+            <ul>
+              <li>
+                <strong>LTV</strong> – how much of the property value you're borrowing. UK pricing tiers often
+                change every 5%.
+              </li>
+              <li>
+                <strong>Stress test</strong> – lenders check affordability at a higher rate. Use it to see how comfortable
+                repayments feel if rates rise.
+              </li>
+              <li>
+                <strong>Term snapshot</strong> – shows the running cost over the full term and progress after five years.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>3. Share or bookmark</h3>
+            <p>
+              Because it's a static site you can save it, share the GitHub Pages link, or copy the repository to customise it
+              further.
+            </p>
+          </div>
+        </div>
+        <p class="disclaimer">
+          This calculator is for illustration only and does not constitute financial advice. Rates change frequently and
+          affordability rules vary between lenders. Please speak to a qualified mortgage adviser before committing.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Built by Chris' OpenClaw assistant. Source &amp; issues on GitHub.</p>
+    </footer>
+  </body>
+</html>
